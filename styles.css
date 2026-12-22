@@ -281,10 +281,21 @@ ol, ul { padding: 0; list-style: none; }
   color: rgba(232, 215, 172, 0.6);
 }
 
-.steps { position: relative; display: flex; align-items: stretch; gap: 2px; min-width: 0; }
+.steps {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.steps::-webkit-scrollbar { display: none; }
 
 .step-link {
   position: relative;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1383,11 +1394,15 @@ code {
 
 /* ══════════════ 响应式 ══════════════ */
 
-@media (max-width: 1120px) {
-  .topbar { flex-wrap: wrap; padding: 12px 20px; gap: 8px 16px; }
-  .steps { order: 3; width: 100%; overflow-x: auto; padding-bottom: 2px; }
+/* 顶栏放不下三步导航时，换到第二行，避免和右侧控件重叠 */
+@media (max-width: 1279px) {
+  .topbar { flex-wrap: wrap; padding: 10px 20px; gap: 8px 16px; }
+  .steps { order: 3; width: 100%; flex: 1 0 100%; padding-bottom: 2px; }
   .step-link { flex: none; }
   .topbar__controls { margin-left: auto; }
+}
+
+@media (max-width: 1120px) {
   .content { padding: 30px 24px 40px; }
   .sitefoot { padding: 0 24px 26px; }
 }
