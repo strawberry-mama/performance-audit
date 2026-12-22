@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>业绩补登审核台 · 转介绍业绩追回</title>
+  <meta name="description" content="转介绍业绩补登审核工具：导入补登表与有数「层级营收」导出，自动剔除 0 元记录、匹配净GMV并回填 是否通过 / 金额 / 渠道 / outvendor。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <!-- ───────────── 顶栏 ───────────── -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8.5h8M8 12.5h8"/><path d="m8.5 16.6 2 2 4-4.2"/></svg>
+      </div>
+      <div class="brand__text">
+        <b>业绩补登审核台</b>
+        <span>转介绍业绩追回</span>
+      </div>
+    </div>
+
+    <nav class="steps" aria-label="审核步骤">
+      <button type="button" class="step-link is-active" data-action="goto" data-step="1" aria-current="step">
+        <span class="step-link__num">1</span>
+        <span class="step-link__body"><b>规则与入口</b><small>先弄明白为什么补登</small></span>
+      </button>
+      <button type="button" class="step-link" data-action="goto" data-step="2">
+        <span class="step-link__num">2</span>
+        <span class="step-link__body"><b>取数 · 层级营收</b><small>补登表 → 有数 → 剔除 0 元</small></span>
+        <span class="step-link__badge" id="navBadge2" hidden></span>
+      </button>
+      <button type="button" class="step-link" data-action="goto" data-step="3">
+        <span class="step-link__num">3</span>
+        <span class="step-link__body"><b>回填 · 匹配校验</b><small>是否通过 / 金额 / 渠道 / outvendor</small></span>
+        <span class="step-link__badge" id="navBadge3" hidden></span>
+      </button>
+    </nav>
+
+    <div class="topbar__controls">
+      <label class="field">
+        <span class="field__label">审核月份</span>
+        <input type="month" id="auditMonth" aria-label="审核月份">
+      </label>
+      <div class="field">
+        <span class="field__label">补登类型</span>
+        <div class="seg" role="group" aria-label="补登类型">
+          <button type="button" class="seg__btn is-active" data-action="set-type" data-type="sales" aria-pressed="true">销售</button>
+          <button type="button" class="seg__btn" data-action="set-type" data-type="tutor" aria-pressed="false">辅导</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="main">
+    <main class="content">
+      <b id="stepCrumb" class="sr-only">第壹步 规则与入口</b>
+
+      <!-- ═════════ 第壹步 ═════════ -->
+      <section class="view" id="view-1">
+        <header class="view-head">
+          <h1 class="display">为什么会有业绩补登</h1>
+          <p class="lede">销售或辅导明明带来了转介绍成交，但系统没绑定上转介绍关系，营收就被记到了别的渠道。按《转介绍质检规则》完成特殊情况报备后，需要把这块营收补登回来、追回业绩。</p>
+        </header>
+
+        <div class="rule-grid">
+          <article class="card rule-card">
+            <div class="rule-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.4 3 7.6 7.5 9.5 4.5-1.9 7.5-5.1 7.5-9.5V6L12 3Z"/><path d="m8.8 11.8 2.3 2.3 4.2-4.4"/></svg>
+            </div>
+            <h3>补登的前提</h3>
+            <p>销售 / 辅导绑定不上转介绍关系，且属于《转介绍质检规则》里的<strong>特殊情况报备</strong>。没绑定关系时营收会归到别的渠道，所以要通过补登把营收追回。</p>
+          </article>
+          <article class="card rule-card">
+            <div class="rule-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>
+            </div>
+            <h3>审核节奏</h3>
+            <dl class="deadline">
+              <div class="dl-row"><dt>审核频次</dt><dd>月初、月末各一轮</dd></div>
+              <div class="dl-row"><dt>初次审核</dt><dd>每月 <b>7–8 号</b>前</dd></div>
+              <div class="dl-row" data-deadline="tutor"><dt>最终审核 · 辅导</dt><dd><b>12–13 号</b>前</dd></div>
+              <div class="dl-row" data-deadline="sales"><dt>最终审核 · 销售</dt><dd><b>15–16 号</b>前</dd></div>
+            </dl>
+            <p class="fine">每月具体时间提前和大米姐确认。</p>
+          </article>
+          <article class="card rule-card">
+            <div class="rule-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg>
+            </div>
+            <h3>这三步怎么做</h3>
+            <ol class="mini-flow">
+              <li><span>取数</span><p>从补登表复制本轮<strong>新用户账号ID</strong></p></li>
+              <li><span>查询</span><p>有数「层级营收」查净 GMV</p></li>
+              <li><span>回填</span><p>是否通过 / 金额 / 渠道 / outvendor 对上</p></li>
+            </ol>
+          </article>
+        </div>
+
+        <section class="card flow-panel">
+          <div class="panel-head">
+            <h2>审核全流程</h2>
+            <span class="panel-tag">当前覆盖前三步</span>
+          </div>
+          <ol class="flow">
+            <li class="flow__node is-done"><span class="flow__num">01</span><b>规则确认</b><small>补登前提与时间节奏</small></li>
+            <li class="flow__node is-done"><span class="flow__num">02</span><b>有数取数</b><small>查层级营收，剔除 0 元</small></li>
+            <li class="flow__node is-done"><span class="flow__num">03</span><b>回填匹配</b><small>是否通过 / 金额 / 渠道 / outvendor</small></li>
+            <li class="flow__node is-next"><span class="flow__num">04</span><b>复核判定</b><small>哥伦布、教务与质检规则（后续）</small></li>
+          </ol>
+        </section>
+
+        <section class="links-panel">
+          <div class="panel-head">
+            <h2>常用入口</h2>
+            <span class="panel-tag panel-tag--ghost">新标签页打开</span>
+          </div>
+          <div class="link-list">
+            <a class="link-row" href="https://shimo.youdao.com/sheets/qny4znQvB1YgH2WL/ZZneP" target="_blank" rel="noopener">
+              <span class="link-row__type type--sheet">表格</span>
+              <span class="link-row__main"><b>销售业绩补登表</b><small>石墨表格 · 销售提交与回填</small></span>
+              <span class="link-row__arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="link-row" href="https://shimo.youdao.com/sheets/kKa0EdwZ4pRjUb9G/NspSU" target="_blank" rel="noopener">
+              <span class="link-row__type type--sheet">表格</span>
+              <span class="link-row__main"><b>规划师-转介绍业绩补登表</b><small>石墨表格 · 辅导提交与回填</small></span>
+              <span class="link-row__arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="link-row" href="https://youdata.inner.youdao.com/dash/folder/7?rid=1939" target="_blank" rel="noopener">
+              <span class="link-row__type type--dash">看板</span>
+              <span class="link-row__main"><b>【项目】层级营收</b><small>网易有数 · 取数用</small></span>
+              <span class="link-row__arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="link-row" href="https://shimo.youdao.com/docs/qRogvdRezN4rCN0X" target="_blank" rel="noopener">
+              <span class="link-row__type type--rule">规则</span>
+              <span class="link-row__main"><b>转介绍质检规则</b><small>石墨文档 · 补登前提依据</small></span>
+              <span class="link-row__arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="link-row" href="https://galaxy.ydshengxue.com/#/orderCenter/orderManagement" target="_blank" rel="noopener">
+              <span class="link-row__type type--sys">系统</span>
+              <span class="link-row__main"><b>高中教务系统 · 订单管理</b><small>有道领世教务系统</small></span>
+              <span class="link-row__arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="link-row" href="https://galaxy.ydlingshi.com/#/orderCenter/orderManagement" target="_blank" rel="noopener">
+              <span class="link-row__type type--sys">系统</span>
+              <span class="link-row__main"><b>初中教务系统 · 订单管理</b><small>有道领世中考教务</small></span>
+              <span class="link-row__arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="link-row" href="https://hikari-kecc.youdao.com/?biz=1#/ccWorkbench" target="_blank" rel="noopener">
+              <span class="link-row__type type--sys">系统</span>
+              <span class="link-row__main"><b>哥伦布后台</b><small>查新老用户关系与购买记录</small></span>
+              <span class="link-row__arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </section>
+
+        <div class="view-foot">
+          <span class="foot-note">流程整理自《三、业绩补登审核》第 1–3 步</span>
+          <button type="button" class="btn btn--primary" data-action="goto" data-step="2">进入第贰步：取数</button>
+        </div>
+      </section>
+
+      <!-- ═════════ 第贰步 ═════════ -->
+      <section class="view" id="view-2" hidden>
+        <header class="view-head">
+          <h1 class="display">把新用户 ID 送进层级营收</h1>
+          <p class="lede">从补登表里挑出本轮要审的行，去重后复制到有数的「用户ID」筛选器；查询后导出，只保留净GMV【市场】≠ 0 的记录。</p>
+        </header>
+
+        <!-- 2-1 导入补登表 -->
+        <section class="card work-card">
+          <div class="card-head">
+            <span class="card-no">1</span>
+            <h2>导入补登表</h2>
+            <span class="card-hint" id="auditCardHint">销售业绩补登表</span>
+          </div>
+          <div class="dropzone" data-drop="audit" tabindex="0" role="button" aria-label="导入补登表：点击选择文件，或把文件拖到这里">
+            <div class="dropzone__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5"/><path d="m7.5 9.5 4.5-4.5 4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+            </div>
+            <div class="dropzone__title">把石墨导出的补登表拖到这里，或<u>点击选择文件</u></div>
+            <div class="dropzone__sub">支持 .xlsx / .xls / .csv · 按表头自动识别列，并找到上次审核的红字截止行</div>
+          </div>
+          <div class="dropzone-actions">
+            <button type="button" class="btn btn--ghost btn--sm" data-action="paste-audit">粘贴单元格</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-action="demo">载入示例</button>
+            <a class="btn btn--ghost btn--sm" id="btnOpenSheet" href="https://shimo.youdao.com/sheets/qny4znQvB1YgH2WL/ZZneP" target="_blank" rel="noopener">打开石墨补登表 <span aria-hidden="true">↗</span></a>
+            <span class="actions-spacer"></span>
+            <a class="text-link" href="samples/销售业绩补登表_示例.xlsx" download>下载示例文件</a>
+          </div>
+          <div id="auditParsed" hidden></div>
+        </section>
+
+        <!-- 2-2 复制 ID 到有数 -->
+        <section class="card work-card" id="cardIds">
+          <div class="card-head">
+            <span class="card-no">2</span>
+            <h2>复制 ID 到有数</h2>
+            <span class="card-hint">用户ID 筛选，一键复制</span>
+          </div>
+          <div class="split">
+            <div id="idPanel"></div>
+            <ol class="ops-list">
+              <li>
+                <div class="ops-head"><b>打开「层级营收」</b><a class="text-link" href="https://youdata.inner.youdao.com/dash/folder/7?rid=1939" target="_blank" rel="noopener">去有数 ↗</a></div>
+                <p>路径：公共 → 精品课【市场】数据分析 → 项目方向 → 【项目】层级营收。</p>
+              </li>
+              <li>
+                <div class="ops-head"><b>时间</b></div>
+                <p>选 <code id="opPeriod">2026-12-01 ~ 2026-12-31</code>（审核月份整月）。</p>
+              </li>
+              <li>
+                <div class="ops-head"><b>升学类型</b></div>
+                <p>勾选 <span class="chip">有道</span><span class="chip">有道领世中考</span><span class="chip">null</span> 三项。</p>
+              </li>
+              <li>
+                <div class="ops-head"><b>用户ID</b></div>
+                <p>粘贴左侧清单 → 点「全选」→「应用」→「查询」，核对已选数量等于左侧 ID 数。</p>
+              </li>
+              <li>
+                <div class="ops-head"><b>自定义指标</b></div>
+                <p>点表格右上角「自定义指标」，只留 <span class="chip chip--mono">用户ID</span><span class="chip chip--mono">净GMV【市场】</span><span class="chip chip--mono">一级渠道</span><span class="chip chip--mono">outvendor</span> 四项，确定。</p>
+              </li>
+              <li>
+                <div class="ops-head"><b>导出</b></div>
+                <p>导出 → 导出Excel，把下载的文件交给下面的第 3 步。</p>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- 2-3 导入有数导出 -->
+        <section class="card work-card">
+          <div class="card-head">
+            <span class="card-no">3</span>
+            <h2>导入有数导出</h2>
+            <span class="card-hint">只保留净GMV【市场】≠ 0</span>
+          </div>
+          <div class="dropzone" data-drop="youshu" tabindex="0" role="button" aria-label="导入有数导出：点击选择文件，或把文件拖到这里">
+            <div class="dropzone__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v11"/><path d="m7.5 11.5 4.5 4.5 4.5-4.5"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>
+            </div>
+            <div class="dropzone__title">把有数导出的 Excel 拖到这里，或<u>点击选择文件</u></div>
+            <div class="dropzone__sub">需要包含「用户ID / 净GMV【市场】 / 一级渠道 / outvendor」四列 · 总计行与 0 元记录自动剔除</div>
+          </div>
+          <div class="dropzone-actions">
+            <button type="button" class="btn btn--ghost btn--sm" data-action="paste-youshu">粘贴单元格</button>
+            <a class="btn btn--ghost btn--sm" href="https://youdata.inner.youdao.com/dash/folder/7?rid=1939" target="_blank" rel="noopener">打开网易有数 <span aria-hidden="true">↗</span></a>
+            <span class="actions-spacer"></span>
+            <a class="text-link" href="samples/有数_层级营收_示例.xlsx" download>下载示例文件</a>
+          </div>
+          <div id="youshuParsed" hidden></div>
+        </section>
+
+        <div class="view-foot">
+          <span class="foot-note">口径：导出后先剔除净 GMV 为 0 的记录，再进入回填。</span>
+          <button type="button" class="btn btn--primary" data-action="goto" data-step="3">下一步：回填到补登表</button>
+        </div>
+      </section>
+
+      <!-- ═════════ 第叁步 ═════════ -->
+      <section class="view" id="view-3" hidden>
+        <header class="view-head">
+          <h1 class="display">按用户 ID 把补登四列对上</h1>
+          <p class="lede">结果表按补登表的审核列输出：<b>是否通过 / 金额 / 渠道 / outvendor</b>。用「新用户账号ID」去有数的「用户ID」里找，金额取净GMV【市场】、渠道取一级渠道、outvendor 取 outvendor；点行内「详情」看用户 ID、补登金额与差额。</p>
+        </header>
+        <div id="step3Body"></div>
+      </section>
+    </main>
+
+    <footer class="sitefoot">
+      <span class="local-note">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>
+        <span>解析与匹配都在本机浏览器完成，数据不上传。</span>
+      </span>
+      <span class="sitefoot__ver">v1.0 · 覆盖流程前三步</span>
+    </footer>
+  </div>
+</div>
+
+<!-- 隐藏文件选择器 -->
+<input type="file" id="fileAudit" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden>
+<input type="file" id="fileYoushu" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden>
+
+<!-- 粘贴弹窗 -->
+<div class="modal" id="modal" hidden>
+  <div class="modal__backdrop" data-action="modal-close"></div>
+  <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <header class="modal__head">
+      <h3 id="modalTitle">粘贴表格</h3>
+      <button type="button" class="modal__close" data-action="modal-close" aria-label="关闭">×</button>
+    </header>
+    <p class="modal__hint" id="modalHint"></p>
+    <textarea id="modalText" spellcheck="false" autocomplete="off" placeholder="在这里按 Ctrl+V 粘贴"></textarea>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-action="modal-close">取消</button>
+      <button type="button" class="btn btn--primary" data-action="modal-confirm">解析粘贴内容</button>
+    </footer>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="core.js"></script>
+<script src="sample-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
