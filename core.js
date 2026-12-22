@@ -102,6 +102,71 @@
     return h === '新用户账号id' || h === '新用户id' || h === '新用户账号' || h.includes('新用户账号id');
   }
 
+  var ID_HEADER_WORDS = /^(新用户账号id|新用户id|用户id|用户账号id|id|用户|手机号|新用户手机号|成交金额|金额|序号)$/i;
+
+  // 像不像一个新用户账号 ID（邮箱 / 带连接符的账号 / 字母数字混合串）
+  function looksLikeId(s) {
+    s = cleanCell(s);
+    if (!s || s.length < 4 || s.length > 120) return false;
+    if (/[\u4e00-\u9fff]/.test(s)) return false;
+    if (ID_HEADER_WORDS.test(s)) return false;
+    if (/^[-+¥￥]/.test(s)) return false;
+    if (s.indexOf('@') >= 0) return true;
+    if (/^[A-Za-z0-9._-]+$/.test(s) && /[A-Za-z]/.test(s) && /[._-]/.test(s)) return true;
+    if (/^[A-Za-z0-9._-]{6,}$/.test(s) && /[A-Za-z]/.test(s) && /\d/.test(s)) return true;
+    return false;
+  }
+
+  // 纯 ID 清单：不带表头，直接粘贴新用户账号ID（每行一个 / 逗号 / 空格分隔均可）
+  function parseAuditIdList(rows) {
+    var ids = [], seen = new Set(), numeric = [];
+    (rows || []).forEach(function (r) {
+      (r || []).forEach(function (c) {
+        var parts = String(c === null || c === undefined ? '' : c).split(/[\s,，;；]+/);
+        parts.forEach(function (p) {
+          p = cleanCell(p);
+          if (!p) return;
+          if (looksLikeId(p)) {
+            if (!seen.has(p)) { seen.add(p); ids.push(p); }
+          } else if (/^\d{5,}$/.test(p)) {
+            numeric.push(p);
+          }
+        });
+      });
+    });
+    if (!ids.length && numeric.length) {
+      numeric.forEach(function (p) { if (!seen.has(p)) { seen.add(p); ids.push(p); } });
+    }
+    if (!ids.length) return null;
+    var out = ids.map(function (id, i) {
+      return {
+        sheetRow: i + 1,
+        newId: id,
+        phone: '',
+        dealRaw: '',
+        deal: NaN,
+        audit: '',
+        alreadyAudited: false,
+        selectedDefault: true
+      };
+    });
+    return {
+      ok: true,
+      idListMode: true,
+      headerRow: -1,
+      headerRowNumber: 0,
+      columns: { newId: 0, phone: -1, dealAmount: -1, audit: -1 },
+      columnLetters: { newId: '', phone: '', dealAmount: '', audit: '' },
+      cutoffRow: -1,
+      cutoffRowNumber: -1,
+      cutoffText: '',
+      rows: out,
+      pendingCount: out.length,
+      defaultSelectedRows: out.map(function (x) { return x.sheetRow; }),
+      maxSheetRow: out.length
+    };
+  }
+
   function parseAuditRows(rows) {
     rows = rows || [];
     var headerRow = -1;
@@ -109,7 +174,9 @@
       if ((rows[i] || []).some(function (c) { return isNewIdHeader(hkey(c)); })) { headerRow = i; break; }
     }
     if (headerRow < 0) {
-      return { ok: false, error: '没有找到表头：需要包含「新用户账号ID」这一列。请确认导入的是销售业绩补登表 / 规划师转介绍业绩补登表，或把表头一起粘贴。' };
+      var idList = parseAuditIdList(rows);
+      if (idList) return idList;
+      return { ok: false, error: '没有找到表头，也没有识别到新用户 ID。可以直接粘贴新用户账号ID（每行一个，或用逗号 / 空格分隔）；如果要整表导入，表头需要包含「新用户账号ID」。' };
     }
 
     var header = rows[headerRow] || [];
@@ -449,6 +516,8 @@
     parseAmount: parseAmount,
     splitDelimited: splitDelimited,
     parseAuditRows: parseAuditRows,
+    parseAuditIdList: parseAuditIdList,
+    looksLikeId: looksLikeId,
     parseYouShuRows: parseYouShuRows,
     buildYouShuIndex: buildYouShuIndex,
     matchRows: matchRows,

@@ -82,4 +82,29 @@ assert.strictEqual(parsedTsv.rows.length, 2);
 assert.strictEqual(parsedTsv.pendingCount, 1);
 assert.strictEqual(parsedTsv.rows[1].sheetRow, 3);
 
+// 纯 ID 清单粘贴（不带表头）
+const idLines = core.parseAuditRows(core.splitDelimited([
+  'urs-phoneyd.aaaa1111@163.com',
+  'urs-phoneyd.bbbb2222@163.com',
+  'urs-phoneyd.aaaa1111@163.com',
+  ''
+].join('\n')));
+assert(idLines.ok, idLines.error);
+assert.strictEqual(idLines.idListMode, true);
+assert.deepStrictEqual(idLines.rows.map(r => r.newId), ['urs-phoneyd.aaaa1111@163.com', 'urs-phoneyd.bbbb2222@163.com']);
+assert.strictEqual(idLines.pendingCount, 2);
+assert.deepStrictEqual(idLines.defaultSelectedRows, [1, 2]);
+
+const idComma = core.parseAuditRows(core.splitDelimited('urs-phoneyd.cccc3333@163.com, urs-phoneyd.dddd4444@163.com'));
+assert(idComma.ok && idComma.idListMode);
+assert.strictEqual(idComma.rows.length, 2);
+
+// 无表头的多列粘贴：只保留像 ID 的列，不把手机号 / 金额当 ID
+const noHeaderTable = core.parseAuditRows(core.splitDelimited([
+  'urs-phoneyd.eeee5555@163.com\t13800000009\t3000\t转介绍',
+  'urs-phoneyd.ffff6666@163.com\t13800000010\t4200\t转介绍'
+].join('\n')));
+assert(noHeaderTable.ok && noHeaderTable.idListMode);
+assert.deepStrictEqual(noHeaderTable.rows.map(r => r.newId), ['urs-phoneyd.eeee5555@163.com', 'urs-phoneyd.ffff6666@163.com']);
+
 console.log('ALL CORE TESTS PASSED');

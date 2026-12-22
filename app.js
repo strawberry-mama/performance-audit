@@ -211,17 +211,27 @@
     var visibleRows = a.rows.filter(function (r) { return r.selectedDefault || state.showAllAudit; });
     var hiddenCount = a.rows.length - visibleRows.length;
 
-    html += '<div class="ps-grid">'
-      + '<div class="ps-item"><span>表头位置</span><b>第 ' + a.headerRowNumber + ' 行</b></div>'
-      + '<div class="ps-item"><span>上次审核截止</span><b>' + (a.cutoffRowNumber > 0 ? '第 ' + a.cutoffRowNumber + ' 行' : '未找到红字行') + '</b></div>'
-      + '<div class="ps-item"><span>本轮待审</span><b class="em">' + pendingN + '<em>条</em></b></div>'
-      + '<div class="ps-item"><span>去重后 ID</span><b>' + ids.length + '<em>个</em></b></div>'
-      + '</div>';
+    if (a.idListMode) {
+      html += '<div class="ps-grid">'
+        + '<div class="ps-item"><span>解析方式</span><b class="small">ID 清单</b></div>'
+        + '<div class="ps-item"><span>粘贴条数</span><b>' + a.rows.length + '<em>条</em></b></div>'
+        + '<div class="ps-item"><span>本轮待审</span><b class="em">' + pendingN + '<em>条</em></b></div>'
+        + '<div class="ps-item"><span>去重后 ID</span><b>' + ids.length + '<em>个</em></b></div>'
+        + '</div>';
+      html += '<p class="cutoff-note"><span class="cutoff-mark">ID 清单</span><span>未带表头，已按新用户账号ID 解析并全部勾选；只有 ID 时「是否通过」会标为待确认，需要校验成交金额请导入补登表文件或粘贴含表头的整块区域。</span></p>';
+    } else {
+      html += '<div class="ps-grid">'
+        + '<div class="ps-item"><span>表头位置</span><b>第 ' + a.headerRowNumber + ' 行</b></div>'
+        + '<div class="ps-item"><span>上次审核截止</span><b>' + (a.cutoffRowNumber > 0 ? '第 ' + a.cutoffRowNumber + ' 行' : '未找到红字行') + '</b></div>'
+        + '<div class="ps-item"><span>本轮待审</span><b class="em">' + pendingN + '<em>条</em></b></div>'
+        + '<div class="ps-item"><span>去重后 ID</span><b>' + ids.length + '<em>个</em></b></div>'
+        + '</div>';
 
-    if (a.cutoffText) {
-      html += '<p class="cutoff-note"><span class="cutoff-mark">红字行</span><span>“' + esc(truncate(a.cutoffText, 88)) + '” — 默认只勾选它下面的行。</span></p>';
-    } else if (a.rows.length) {
-      html += '<p class="cutoff-note"><span class="cutoff-mark">未找到</span><span>没有找到红字截止行，默认勾选还没有「审核结果」的行；可勾选「显示已审核的历史行」手动补充。</span></p>';
+      if (a.cutoffText) {
+        html += '<p class="cutoff-note"><span class="cutoff-mark">红字行</span><span>“' + esc(truncate(a.cutoffText, 88)) + '” — 默认只勾选它下面的行。</span></p>';
+      } else if (a.rows.length) {
+        html += '<p class="cutoff-note"><span class="cutoff-mark">未找到</span><span>没有找到红字截止行，默认勾选还没有「审核结果」的行；可勾选「显示已审核的历史行」手动补充。</span></p>';
+      }
     }
 
     if (!a.rows.length) {
@@ -235,8 +245,13 @@
       + '</div>';
 
     if (visibleRows.length) {
-      html += '<div class="table-wrap" id="auditTableWrap"><table class="data-table">'
-        + '<thead><tr><th style="width:34px" aria-label="选择"></th><th>行</th><th>新用户账号ID</th><th>新用户手机号</th><th class="amount">成交金额</th><th>审核结果</th></tr></thead><tbody>';
+      if (a.idListMode) {
+        html += '<div class="table-wrap" id="auditTableWrap"><table class="data-table">'
+          + '<thead><tr><th style="width:34px" aria-label="选择"></th><th>#</th><th>新用户账号ID</th></tr></thead><tbody>';
+      } else {
+        html += '<div class="table-wrap" id="auditTableWrap"><table class="data-table">'
+          + '<thead><tr><th style="width:34px" aria-label="选择"></th><th>行</th><th>新用户账号ID</th><th>新用户手机号</th><th class="amount">成交金额</th><th>审核结果</th></tr></thead><tbody>';
+      }
       visibleRows.forEach(function (r) {
         var checked = state.selected.has(r.sheetRow);
         var dealTxt;
@@ -249,6 +264,14 @@
         else if (/驳回|不通过|拒绝|退回/.test(r.audit)) auditTag = '<span class="tag tag--reject" title="' + esc(r.audit) + '">驳回</span>';
         else auditTag = '<span class="tag tag--plain" title="' + esc(r.audit) + '">' + esc(truncate(r.audit, 16)) + '</span>';
 
+        if (a.idListMode) {
+          html += '<tr>'
+            + '<td><input type="checkbox" class="row-check" data-action="toggle-row" data-row="' + r.sheetRow + '" ' + (checked ? 'checked' : '') + ' aria-label="选择第 ' + r.sheetRow + ' 个 ID"></td>'
+            + '<td class="num-cell">' + r.sheetRow + '</td>'
+            + '<td class="mono">' + esc(r.newId) + '</td>'
+            + '</tr>';
+          return;
+        }
         html += '<tr class="' + (r.selectedDefault ? '' : 'is-history') + '">'
           + '<td><input type="checkbox" class="row-check" data-action="toggle-row" data-row="' + r.sheetRow + '" ' + (checked ? 'checked' : '') + ' aria-label="选择第 ' + r.sheetRow + ' 行"></td>'
           + '<td class="num-cell">' + r.sheetRow + '</td>'
@@ -262,11 +285,16 @@
     }
 
     var cols = a.columnLetters;
-    html += '<p class="fine-print">文件：' + esc(state.auditFileName || '粘贴内容')
-      + ' · 识别列：新用户账号ID' + (cols.newId ? '（' + cols.newId + ' 列）' : '')
-      + '、新用户手机号' + (cols.phone ? '（' + cols.phone + ' 列）' : '（未找到）')
-      + '、成交金额' + (cols.dealAmount ? '（' + cols.dealAmount + ' 列）' : '（未找到）')
-      + ' · 行号为' + (state.auditSource === 'file' ? ' Excel 原表行号' : '粘贴内容内的相对行号') + '</p>';
+    if (a.idListMode) {
+      html += '<p class="fine-print">来源：' + esc(state.auditFileName || '粘贴内容')
+        + ' · 纯 ID 清单模式（未带表头），序号为粘贴顺序</p>';
+    } else {
+      html += '<p class="fine-print">文件：' + esc(state.auditFileName || '粘贴内容')
+        + ' · 识别列：新用户账号ID' + (cols.newId ? '（' + cols.newId + ' 列）' : '')
+        + '、新用户手机号' + (cols.phone ? '（' + cols.phone + ' 列）' : '（未找到）')
+        + '、成交金额' + (cols.dealAmount ? '（' + cols.dealAmount + ' 列）' : '（未找到）')
+        + ' · 行号为' + (state.auditSource === 'file' ? ' Excel 原表行号' : '粘贴内容内的相对行号') + '</p>';
+    }
 
     mount.hidden = false;
     mount.innerHTML = html;
@@ -619,6 +647,7 @@
     state.filter = 'all';
     renderAll();
     if (!parsed.rows.length) toast('没有识别到有效数据行');
+    else if (parsed.idListMode) toast('已识别 ID 清单：粘贴 ' + parsed.rows.length + ' 条 · 去重后 ' + selectedIds().length + ' 个用户 ID');
     else if (!parsed.pendingCount) toast('已导入，但没有自动识别到待审行，请展开历史行手动勾选');
     else toast('已识别 ' + parsed.rows.length + ' 行 · 本轮待审 ' + parsed.pendingCount + ' 条 · 去重后 ' + selectedIds().length + ' 个 ID');
     return true;
@@ -686,10 +715,11 @@
   function openPaste(target) {
     state.modalTarget = target;
     var isAudit = target === 'audit';
-    $('#modalTitle').textContent = isAudit ? '粘贴补登表单元格' : '粘贴有数导出单元格';
+    $('#modalTitle').textContent = isAudit ? '粘贴新用户 ID' : '粘贴有数导出单元格';
     $('#modalHint').textContent = isAudit
-      ? '在石墨补登表里选中包含表头的区域（至少要有「新用户账号ID」列），Ctrl+C 后粘贴到这里。支持从 Excel / 石墨复制的制表符格式，也支持 CSV。'
+      ? '直接复制新用户账号ID 粘贴到这里就行，不用带表头：每行一个，或用逗号 / 空格分隔都可以。也可以粘贴带表头的整块补登表区域（至少包含「新用户账号ID」列），会自动按表解析。'
       : '在有数导出（或导出后的 Excel）里选中包含表头的区域（要有「用户ID」「净GMV【市场】」「一级渠道」「outvendor」），Ctrl+C 后粘贴到这里。';
+    $('#modalText').placeholder = isAudit ? '在这里按 Ctrl+V 粘贴新用户 ID（或含表头的补登表区域）' : '在这里按 Ctrl+V 粘贴有数导出（含表头）';
     $('#modalText').value = '';
     $('#modal').hidden = false;
     document.body.style.overflow = 'hidden';
